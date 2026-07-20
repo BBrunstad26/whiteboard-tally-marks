@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Whiteboard Tally Marks</title>
+  <style>
+    :root {
+      --panel: rgba(255, 255, 255, 0.92);
+      --border: #d7dbe0;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --accent: #2563eb;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, #eef4ff 0, transparent 30%),
+        linear-gradient(135deg, #e7ebf0, #f8fafc);
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 18px 22px 10px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 3vw, 2rem);
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .app {
+      width: min(1200px, calc(100% - 28px));
+      margin: 0 auto 24px;
+      display: grid;
+      grid-template-columns: 250px minmax(0, 1fr);
+      gap: 16px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .toolbar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 12px 35px rgba(15, 23, 42, 0.08);
+      backdrop-filter: blur(10px);
+      align-self: start;
+    }
+
+    .section {
+      margin-bottom: 20px;
+    }
+
+    .section:last-child {
+      margin-bottom: 0;
+    }
+
+    .label {
+      display: block;
+      margin-bottom: 9px;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .colors {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 9px;
+    }
+
+    .color-button {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      outline: 1px solid #cbd5e1;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .color-button:hover {
+      transform: scale(1.07);
+    }
+
+    .color-button.selected {
+      box-shadow: 0 0 0 3px var(--accent);
+    }
+
+    .color-button.selected::after {
+      content: "✓";
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: white;
+      font-weight: 900;
+      text-shadow: 0 1px 3px rgba(0,0,0,.65);
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+    }
+
+    .value {
+      min-width: 42px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+
+    .button-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    button.action {
+      border: 1px solid #cbd5e1;
+      border-radius: 11px;
+      padding: 10px 12px;
+      background: white;
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    button.action:hover {
+      background: #f1f5f9;
+      transform: translateY(-1px);
+    }
+
+    button.action.primary {
+      background: #2563eb;
+      color: white;
+      border-color: #2563eb;
+    }
+
+    .new-mark-button {
+      width: 100%;
+      padding: 14px 16px !important;
+      font-size: 1rem;
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.22);
+    }
+
+    .url-input {
+      width: 100%;
+      margin-bottom: 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 11px;
+      font: inherit;
+      color: var(--text);
+      background: white;
+    }
+
+    .url-input:focus {
+      outline: 2px solid rgba(37, 99, 235, 0.25);
+      border-color: #2563eb;
+    }
+
+    .share-button {
+      width: 100%;
+      border-color: #2563eb !important;
+      color: #1d4ed8 !important;
+    }
+
+    .share-status {
+      min-height: 1.2em;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      text-align: center;
+    }
+
+    button.action.danger {
+      color: #b91c1c;
+    }
+
+    .stats {
+      border-top: 1px solid var(--border);
+      padding-top: 15px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.55;
+    }
+
+    .stats strong {
+      color: var(--text);
+    }
+
+    .board-wrap {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .board-shell {
+      position: relative;
+      flex: 1;
+      min-height: 570px;
+      background: #f5f6f7;
+      border-radius: 20px;
+      padding: 14px;
+      border: 1px solid #c9ced5;
+      box-shadow:
+        0 18px 40px rgba(15, 23, 42, 0.12),
+        inset 0 0 0 3px #d8dde3;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background:
+        linear-gradient(rgba(255,255,255,.97), rgba(255,255,255,.97)),
+        repeating-linear-gradient(0deg, transparent 0 31px, rgba(203,213,225,.22) 31px 32px);
+      border-radius: 10px;
+      cursor: default;
+      touch-action: none;
+    }
+
+    .hint {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      pointer-events: none;
+      color: #94a3b8;
+      font-weight: 700;
+      font-size: clamp(1rem, 2vw, 1.3rem);
+      transition: opacity 0.2s ease;
+    }
+
+    .hint small {
+      display: block;
+      margin-top: 6px;
+      font-weight: 500;
+      font-size: 0.78rem;
+    }
+
+    @media (max-width: 760px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .toolbar {
+        width: 100%;
+      }
+
+      .colors {
+        grid-template-columns: repeat(8, 1fr);
+      }
+
+      .board-shell {
+        min-height: 500px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Whiteboard Tally Marks</h1>
+    <p class="subtitle">Choose a marker color, then press New Mark. Every fifth mark crosses the previous four and starts a new tally block.</p>
+  </header>
+
+  <main class="app">
+    <aside class="toolbar">
+      <div class="section">
+        <span class="label">Marker color</span>
+        <div class="colors" id="colorPicker"></div>
+      </div>
+
+      <div class="section">
+        <label class="label" for="sizeSlider">Mark size</label>
+        <div class="control-row">
+          <input id="sizeSlider" type="range" min="40" max="130" value="76" />
+          <span class="value" id="sizeValue">76 px</span>
+        </div>
+      </div>
+
+      <div class="section">
+        <label class="label" for="roughnessSlider">Hand-drawn roughness</label>
+        <div class="control-row">
+          <input id="roughnessSlider" type="range" min="0" max="10" value="5" />
+          <span class="value" id="roughnessValue">5</span>
+        </div>
+      </div>
+
+      <div class="section">
+        <button class="action primary new-mark-button" id="newMarkBtn">＋ New Mark</button>
+      </div>
+
+      <div class="section button-grid">
+        <button class="action" id="undoBtn">Undo</button>
+        <button class="action" id="redoBtn">Redo</button>
+        <button class="action danger" id="clearBtn">Clear</button>
+        <button class="action" id="saveBtn">Save PNG</button>
+      </div>
+
+      <div class="section">
+        <label class="label" for="hostedUrlInput">Hosted page URL</label>
+        <input
+          id="hostedUrlInput"
+          class="url-input"
+          type="url"
+          placeholder="https://example.com/whiteboard/"
+          autocomplete="url"
+        />
+        <button class="action share-button" id="shareBtn">Copy Share Link</button>
+        <div class="share-status" id="shareStatus" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="stats">
+        <div>Total marks: <strong id="totalCount">0</strong></div>
+        <div>Completed groups of five: <strong id="groupCount">0</strong></div>
+        <div>Current group: <strong id="currentGroupCount">0 / 5</strong></div>
+      </div>
+    </aside>
+
+    <section class="board-wrap">
+      <div class="board-shell">
+        <canvas id="board" aria-label="Interactive whiteboard tally mark canvas"></canvas>
+        <div class="hint" id="hint">
+          Press “New Mark” to begin
+          <small>Marks are placed automatically in blocks of five</small>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("board");
+    const ctx = canvas.getContext("2d");
+    const hint = document.getElementById("hint");
+
+    const palette = [
+      { name: "Black", value: "#171717" },
+      { name: "Red", value: "#dc2626" },
+      { name: "Blue", value: "#2563eb" },
+      { name: "Green", value: "#16803b" },
+      { name: "Purple", value: "#7e22ce" },
+      { name: "Orange", value: "#ea580c" },
+      { name: "Pink", value: "#db2777" },
+      { name: "Teal", value: "#0f766e" }
+    ];
+
+    const STORAGE_KEY = "whiteboardTallyMarks.v1";
+    const HOSTED_URL_KEY = "whiteboardTallyMarks.hostedUrl";
+
+    let selectedColor = palette[0].value;
+    let marks = [];
+    let redoStack = [];
+    let logicalWidth = 0;
+    let logicalHeight = 0;
+
+    function saveMarks() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(marks));
+      } catch (error) {
+        console.warn("Unable to save tally marks:", error);
+      }
+    }
+
+    function validMarks(value) {
+      if (!Array.isArray(value)) return [];
+      return value.filter(mark =>
+        mark &&
+        typeof mark.color === "string" &&
+        Number.isFinite(Number(mark.size)) &&
+        Number.isFinite(Number(mark.roughness)) &&
+        Number.isFinite(Number(mark.seed))
+      );
+    }
+
+    function encodeBoardData(value) {
+      const json = JSON.stringify(value);
+      const bytes = new TextEncoder().encode(json);
+      let binary = "";
+      bytes.forEach(byte => binary += String.fromCharCode(byte));
+      return btoa(binary)
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/g, "");
+    }
+
+    function decodeBoardData(encoded) {
+      let base64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
+      while (base64.length % 4) base64 += "=";
+
+      const binary = atob(base64);
+      const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+
+    function loadMarks() {
+      try {
+        const params = new URLSearchParams(window.location.hash.slice(1));
+        const sharedBoard = params.get("board");
+
+        if (sharedBoard) {
+          marks = validMarks(decodeBoardData(sharedBoard));
+          saveMarks();
+          return;
+        }
+
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return;
+        marks = validMarks(JSON.parse(saved));
+      } catch (error) {
+        console.warn("Unable to load tally marks:", error);
+        marks = [];
+      }
+    }
+
+    loadMarks();
+
+    const hostedUrlInput = document.getElementById("hostedUrlInput");
+    hostedUrlInput.value = localStorage.getItem(HOSTED_URL_KEY) || "";
+
+    hostedUrlInput.addEventListener("change", () => {
+      const value = hostedUrlInput.value.trim();
+      if (value) localStorage.setItem(HOSTED_URL_KEY, value);
+      else localStorage.removeItem(HOSTED_URL_KEY);
+    });
+
+    const colorPicker = document.getElementById("colorPicker");
+    const sizeSlider = document.getElementById("sizeSlider");
+    const roughnessSlider = document.getElementById("roughnessSlider");
+    const sizeValue = document.getElementById("sizeValue");
+    const roughnessValue = document.getElementById("roughnessValue");
+
+    palette.forEach((color, index) => {
+      const button = document.createElement("button");
+      button.className = "color-button" + (index === 0 ? " selected" : "");
+      button.style.background = color.value;
+      button.title = color.name;
+      button.setAttribute("aria-label", color.name);
+      button.addEventListener("click", () => {
+        selectedColor = color.value;
+        document.querySelectorAll(".color-button").forEach(b => b.classList.remove("selected"));
+        button.classList.add("selected");
+      });
+      colorPicker.appendChild(button);
+    });
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+
+      logicalWidth = rect.width;
+      logicalHeight = rect.height;
+
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      redraw();
+    }
+
+    function seededRandom(seed) {
+      let value = seed % 2147483647;
+      if (value <= 0) value += 2147483646;
+      return function() {
+        value = value * 16807 % 2147483647;
+        return (value - 1) / 2147483646;
+      };
+    }
+
+    function drawRoughLine(x1, y1, x2, y2, color, width, roughness, seed) {
+      const rand = seededRandom(seed);
+      const copies = roughness === 0 ? 1 : 3;
+      const wobble = roughness * 0.36;
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.globalAlpha = 0.93;
+
+      for (let copy = 0; copy < copies; copy++) {
+        const steps = 7;
+        ctx.beginPath();
+
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          let x = x1 + (x2 - x1) * t;
+          let y = y1 + (y2 - y1) * t;
+
+          const endFactor = Math.sin(Math.PI * t);
+          x += (rand() - 0.5) * wobble * endFactor;
+          y += (rand() - 0.5) * wobble * endFactor;
+
+          if (copy > 0) {
+            x += (rand() - 0.5) * roughness * 0.18;
+            y += (rand() - 0.5) * roughness * 0.18;
+          }
+
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+
+        ctx.lineWidth = Math.max(1.5, width - copy * 0.8);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function getBlockLayout(index) {
+      const blockIndex = Math.floor(index / 5);
+      const marginX = 70;
+      const marginY = 70;
+      const blockWidth = 150;
+      const blockHeight = 135;
+      const usableWidth = Math.max(blockWidth, logicalWidth - marginX * 2);
+      const columns = Math.max(1, Math.floor(usableWidth / blockWidth));
+
+      const column = blockIndex % columns;
+      const row = Math.floor(blockIndex / columns);
+
+      return {
+        x: marginX + column * blockWidth + blockWidth / 2,
+        y: marginY + row * blockHeight + blockHeight / 2
+      };
+    }
+
+    function drawMark(mark, index) {
+      const position = getBlockLayout(index);
+      const x = position.x;
+      const y = position.y;
+      const size = mark.size;
+      const roughness = mark.roughness;
+      const groupPosition = index % 5;
+
+      const verticalSpacing = size * 0.22;
+      const verticalHeight = size;
+      const width = Math.max(3.2, size * 0.065);
+
+      if (groupPosition < 4) {
+        const offset = (groupPosition - 1.5) * verticalSpacing;
+        const lean = ((mark.seed % 7) - 3) * size * 0.008;
+        drawRoughLine(
+          x + offset - lean,
+          y - verticalHeight / 2,
+          x + offset + lean,
+          y + verticalHeight / 2,
+          mark.color,
+          width,
+          roughness,
+          mark.seed
+        );
+      } else {
+        const left = x - 2.1 * verticalSpacing;
+        const right = x + 2.1 * verticalSpacing;
+        const angleJitter = ((mark.seed % 5) - 2) * size * 0.015;
+        drawRoughLine(
+          left,
+          y + verticalHeight * 0.29 + angleJitter,
+          right,
+          y - verticalHeight * 0.29 + angleJitter,
+          mark.color,
+          width,
+          roughness,
+          mark.seed + 5000
+        );
+      }
+    }
+
+    function redraw() {
+      ctx.clearRect(0, 0, logicalWidth, logicalHeight);
+      marks.forEach(drawMark);
+      hint.style.opacity = marks.length ? "0" : "1";
+      updateStats();
+    }
+
+    function updateStats() {
+      const total = marks.length;
+      document.getElementById("totalCount").textContent = total;
+      document.getElementById("groupCount").textContent = Math.floor(total / 5);
+      document.getElementById("currentGroupCount").textContent = `${total % 5} / 5`;
+    }
+
+    function addMark() {
+      marks.push({
+        color: selectedColor,
+        size: Number(sizeSlider.value),
+        roughness: Number(roughnessSlider.value),
+        seed: Math.floor(Math.random() * 1000000)
+      });
+
+      redoStack = [];
+      saveMarks();
+      redraw();
+    }
+
+    document.getElementById("newMarkBtn").addEventListener("click", addMark);
+
+    document.getElementById("undoBtn").addEventListener("click", () => {
+      if (!marks.length) return;
+      redoStack.push(marks.pop());
+      saveMarks();
+      redraw();
+    });
+
+    document.getElementById("redoBtn").addEventListener("click", () => {
+      if (!redoStack.length) return;
+      marks.push(redoStack.pop());
+      saveMarks();
+      redraw();
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      if (!marks.length) return;
+      if (confirm("Clear every tally mark from the board?")) {
+        marks = [];
+        redoStack = [];
+        saveMarks();
+        redraw();
+      }
+    });
+
+    document.getElementById("saveBtn").addEventListener("click", () => {
+      const exportCanvas = document.createElement("canvas");
+      exportCanvas.width = canvas.width;
+      exportCanvas.height = canvas.height;
+      const exportCtx = exportCanvas.getContext("2d");
+
+      exportCtx.fillStyle = "#ffffff";
+      exportCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+      exportCtx.drawImage(canvas, 0, 0);
+
+      const link = document.createElement("a");
+      link.download = "whiteboard-tally-marks.png";
+      link.href = exportCanvas.toDataURL("image/png");
+      link.click();
+    });
+
+    document.getElementById("shareBtn").addEventListener("click", async () => {
+      const shareStatus = document.getElementById("shareStatus");
+
+      try {
+        let baseUrl = hostedUrlInput.value.trim();
+
+        if (!baseUrl && window.location.protocol !== "file:") {
+          baseUrl = window.location.href;
+        }
+
+        if (!baseUrl) {
+          shareStatus.textContent = "Enter the public URL where this page is hosted.";
+          hostedUrlInput.focus();
+          return;
+        }
+
+        const url = new URL(baseUrl);
+        if (!["http:", "https:"].includes(url.protocol)) {
+          shareStatus.textContent = "The hosted URL must begin with http:// or https://";
+          hostedUrlInput.focus();
+          return;
+        }
+
+        localStorage.setItem(HOSTED_URL_KEY, baseUrl);
+        url.hash = "board=" + encodeBoardData(marks);
+        const shareLink = url.toString();
+
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(shareLink);
+        } else {
+          const textArea = document.createElement("textarea");
+          textArea.value = shareLink;
+          textArea.style.position = "fixed";
+          textArea.style.opacity = "0";
+          document.body.appendChild(textArea);
+          textArea.focus();
+          textArea.select();
+
+          const copied = document.execCommand("copy");
+          textArea.remove();
+
+          if (!copied) throw new Error("Copy command was unavailable.");
+        }
+
+        shareStatus.textContent = "Public share link copied!";
+        setTimeout(() => shareStatus.textContent = "", 3000);
+      } catch (error) {
+        console.warn("Unable to copy share link:", error);
+        shareStatus.textContent = "Check the hosted page URL and try again.";
+      }
+    });
+
+    sizeSlider.addEventListener("input", () => {
+      sizeValue.textContent = `${sizeSlider.value} px`;
+    });
+
+    roughnessSlider.addEventListener("input", () => {
+      roughnessValue.textContent = roughnessSlider.value;
+    });
+
+    window.addEventListener("resize", resizeCanvas);
+
+    // Keyboard shortcuts
+    window.addEventListener("keydown", event => {
+      const ctrl = event.ctrlKey || event.metaKey;
+      if (ctrl && event.key.toLowerCase() === "z") {
+        event.preventDefault();
+        document.getElementById(event.shiftKey ? "redoBtn" : "undoBtn").click();
+      }
+      if (ctrl && event.key.toLowerCase() === "y") {
+        event.preventDefault();
+        document.getElementById("redoBtn").click();
+      }
+      if (!ctrl && event.code === "Space" && event.target.tagName !== "BUTTON") {
+        event.preventDefault();
+        document.getElementById("newMarkBtn").click();
+      }
+    });
+
+    requestAnimationFrame(resizeCanvas);
+  </script>
+</body>
+</html>
